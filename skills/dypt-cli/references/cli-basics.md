@@ -156,20 +156,17 @@ dypt tag assign 123 456 --tag project --tag focus --json
 dypt tag assign 123 --clear --json
 ```
 
-### Selected-tag removal (upcoming CLI release)
+### Selected-tag removal
 
-The next CLI release adds repeatable `--remove <name>` to `tag assign`:
+Repeat `--remove <name>` on `tag assign` (CLI 0.2.0+):
 
 ```bash
 dypt tag assign 123 456 --remove focus --json
 dypt tag assign 123 456 --remove focus --remove "deep work" --json
 ```
 
-Check `dypt tag assign --help` before using `--remove`; the currently published
-CLI may not include it yet. Both the CLI option and server-side removal support
-must be available. If the option is unavailable, report that limitation rather
-than substituting a clear-and-readd sequence that can leave tags missing after
-a partial failure.
+Do not substitute a clear-and-readd sequence, which can leave tags missing
+after a partial failure.
 
 One command removes every requested tag from every selected task atomically
 and preserves their other tags. Removing an existing tag that a task does not
@@ -200,6 +197,50 @@ dypt reminder remove 123 456
 - Add `--json` to any reminder command for structured verification output.
 - Adding and replacing require a task deadline, timings must be unique, and a
   task can have at most three reminders.
+
+## Repeats
+
+Repeat rules make a fresh copy of a task on a schedule (CLI 0.3.0+; owner
+only). Run `dypt repeat set --help` before an unfamiliar form.
+
+```bash
+dypt repeat get 123 --json
+dypt repeat set 123 --frequency yearly --start 2027-03-15 --months mar --dates 15
+dypt repeat set 123 --frequency weekly --days mon,thu --start "2026-12-07 09:00"
+dypt repeat set 123 --frequency monthly --on "last fri" --months jan,apr,jul,oct
+dypt repeat set 123 --end 2030-12-31 --previous archive
+dypt repeat stop 123
+```
+
+- `set` creates a rule (`--frequency` required) or changes only the options
+  given; other options usually keep their saved values. `--copy` replaces the
+  whole list; turning deadline copying off also turns roll-forward off, and
+  turning it back on turns roll-forward on unless
+  `--no-roll-forward-deadlines` is given. Switching frequency resets ungiven schedule details (interval, days,
+  months) to the new frequency's defaults; switching between monthly and
+  yearly keeps `--dates` or `--on`.
+- `--frequency daily|weekly` take `--interval <1-31>`; weekly takes
+  `--days mon,thu|weekdays|weekends|all`. Monthly takes `--months` and
+  `--dates 1,15` or `--on "<ordinal> <day>"`; yearly takes exactly one month
+  (editing a yearly rule with several `--months` and no `--frequency` makes it
+  monthly).
+- `--start`/`--end` take `YYYY-MM-DD`, `"YYYY-MM-DD HH:mm"` in the user's dypt
+  timezone, or an ISO timestamp with an offset. A date-only start is 09:00; a
+  date-only end includes that day; `--end none` repeats forever.
+- Other options: `--destination <taskRef|home>`, `--copy all|none|<items>`,
+  `--[no-]roll-forward-deadlines`, `--[no-]append-date`,
+  `--previous keep|archive|delete`.
+- `get` shows the rule, its timezone, up to three upcoming copies within four
+  years of today or the rule's start (whichever is later), and any recorded
+  repeat issue under "Needs attention". dypt's hourly job makes
+  at most one copy per due day and never ahead of time.
+- Edits never change copies already made. With `--previous archive|delete`,
+  each new copy archives or deletes older unarchived copies still linked to
+  the rule, so confirm that choice with the user.
+- `stop` removes the rule only; the template and existing copies stay. `get`,
+  `set` and `stop` on a copy act on the rule that made it.
+- Creating or changing a repeat is a task write: do it only when the user asked
+  for that schedule, then confirm it with `repeat get`.
 
 ## Position and Reorder Tasks
 
